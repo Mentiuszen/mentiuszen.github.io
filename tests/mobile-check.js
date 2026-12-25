@@ -155,6 +155,23 @@ async function testDesktopPage(browser, url) {
         fail(`Screenshot image not loading as WebP: ${img ? JSON.stringify(img) : 'not found'}`);
       } else pass('Screenshots load as WebP.');
 
+      // Podsumowania wydań: trzy na stronę, rozwijane, przetłumaczone
+      await page.waitForFunction(() => document.querySelector('[data-highlights]').children.length > 0, { timeout: 5000 }).catch(() => {});
+      const highlights = await page.evaluate(() => {
+        const list = document.querySelector('[data-highlights]');
+        const title = () => list.querySelector('button span').textContent;
+        changeLanguage('en');
+        const en = title();
+        changeLanguage('pl');
+        const pl = title();
+        list.querySelector('button').click();
+        const open = list.querySelector('[id^="content-"]').offsetHeight > 0;
+        changeLanguage('en');
+        return { count: list.children.length, translated: en !== pl, open };
+      });
+      if (highlights.count !== 3 || !highlights.translated || !highlights.open) fail(`Release summaries: ${JSON.stringify(highlights)}`);
+      else pass('Release summaries render, translate and open.');
+
       // Changelog: render z JSON + przycisk paginacji
       await page.waitForFunction(
         () => document.querySelector('[id$="-changelog-container"]').children.length > 0,

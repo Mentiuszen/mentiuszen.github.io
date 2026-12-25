@@ -10,7 +10,7 @@ const translations = {
         pillarsEyebrow: "On this site",
         indexPillarsTitle: "What you'll find here",
         pillar1Title: "mQoL",
-        pillar1Desc: "A modular quality-of-life addon: account-wide overview of gold, professions, played time and Great Vault progress, UI settings sync across characters, fast autoloot, and Blizzard bug fixes. Over 240 published builds.",
+        pillar1Desc: "A modular quality-of-life addon: account-wide overview of gold, professions, played time and Great Vault progress, UI settings sync across characters, fast autoloot, and Blizzard bug fixes. Over 250 published builds.",
         pillar2Title: "DungeonTeleportsTab",
         pillar2Desc: "A dungeon teleport tab built into the Group Finder: expansion filters, the current season by default, and unlock info for every portal. Available for Midnight and MoP Classic.",
         pillar3Title: "Changelogs & releases",
@@ -32,7 +32,7 @@ const translations = {
         btnViewProject: "View Project",
         download: "Download Latest",
         downloadStable: "Download Release",
-        downloadBeta: "Download Beta",
+        highlightsTitle: "Release Summaries",
         changelog: "Changelog",
         footerText: "&copy; 2026 Mentiuszen. All rights reserved.",
         addonBadge: "World of Warcraft Addon",
@@ -93,7 +93,6 @@ const translations = {
         mqolOptFeat4_2: "Broken map navigation on Pandaria.",
         mqolOptFeat4_3: "Incorrect World Boss display on the World Map.",
         mqolPlannedTitle: "Planned / Future Updates",
-        mqolPlanned1: "Version 1.3.0 - Focus on overall changes, e.g., thorough redesign of First Setup and adding functional import/export profile settings (previously dummy).",
         mqolPlanned2: "Version 1.4.0 - Focus on Mailbox module changes (likely a complete rewrite).",
         sourceCode: "Source Code"
     },
@@ -108,7 +107,7 @@ const translations = {
         pillarsEyebrow: "Na tej stronie",
         indexPillarsTitle: "Co znajdziesz na stronie",
         pillar1Title: "mQoL",
-        pillar1Desc: "Modułowy addon quality-of-life: przegląd całego konta — złoto, profesje, czas gry i postęp Great Vault — synchronizacja ustawień UI między postaciami, szybki autoloot i poprawki błędów Blizzarda. Ponad 240 opublikowanych buildów.",
+        pillar1Desc: "Modułowy addon quality-of-life: przegląd całego konta — złoto, profesje, czas gry i postęp Great Vault — synchronizacja ustawień UI między postaciami, szybki autoloot i poprawki błędów Blizzarda. Ponad 250 opublikowanych buildów.",
         pillar2Title: "DungeonTeleportsTab",
         pillar2Desc: "Zakładka teleportów do lochów wbudowana w Group Finder: filtry dodatków, domyślnie bieżący sezon i informacje, jak odblokować każdy portal. Dostępny dla Midnight i MoP Classic.",
         pillar3Title: "Changelogi i wydania",
@@ -130,7 +129,7 @@ const translations = {
         btnViewProject: "Zobacz projekt",
         download: "Pobierz najnowszą",
         downloadStable: "Wersja Stabilna",
-        downloadBeta: "Wersja Beta",
+        highlightsTitle: "Podsumowania wydań",
         changelog: "Historia Zmian",
         footerText: "&copy; 2026 Mentiuszen. Wszelkie prawa zastrzeżone.",
         addonBadge: "Dodatek do World of Warcraft",
@@ -191,7 +190,6 @@ const translations = {
         mqolOptFeat4_2: "Zepsuta nawigacja po mapie Pandarii.",
         mqolOptFeat4_3: "Nieprawidłowe wyświetlanie World Bossów na mapie świata.",
         mqolPlannedTitle: "Planowane Aktualizacje",
-        mqolPlanned1: "Wersja 1.3.0 - Skupienie na ogólnych zmianach, np. gruntowna przebudowa First Setup oraz dodanie funkcjonalnego importu/eksportu profili (dotychczas nieaktywne).",
         mqolPlanned2: "Wersja 1.4.0 - Skupienie na zmianach w module skrzynki pocztowej (prawdopodobnie całkowity rewrite).",
         sourceCode: "Kod źródłowy"
     }
@@ -377,6 +375,7 @@ function changeLanguage(lang) {
     });
 
     renderActiveChangelog();
+    renderHighlights();
 }
 
 function initBgCanvas() {
@@ -868,6 +867,38 @@ function renderChangelog(containerId, changelogData, versionGroups, lang, limit)
     container.innerHTML = html;
 }
 
+// Podsumowania wydań: dane wstrzykiwane tak samo jak changelog, żeby strona działała też z file://
+function initHighlights() {
+    if (!document.querySelector('[data-highlights]')) return;
+    const script = document.createElement('script');
+    script.src = 'data/highlights.js';
+    script.onload = renderHighlights;
+    document.head.appendChild(script);
+}
+
+function renderHighlights() {
+    const container = document.querySelector('[data-highlights]');
+    if (!container || !window.__highlights) return;
+    const { pages, stories } = window.__highlights;
+    const locale = currentLang === 'pl' ? 'pl-PL' : 'en-GB';
+
+    container.innerHTML = pages[container.dataset.highlights].map((id, index) => {
+        const story = stories[id];
+        const text = story[currentLang];
+        const date = new Date(story.date + 'T12:00:00').toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+        const isFirst = index === 0;
+        const body = text.body.map(part =>
+            '<div><h4 class="text-white font-bold mb-2">' + part.heading + '</h4><p class="text-slate-400">' + part.text + '</p></div>').join('');
+        return '<div class="border ' + (isFirst ? 'border-emerald-900/40' : 'border-slate-800') + ' rounded-xl overflow-hidden">' +
+            '<button type="button" class="w-full px-5 py-4 flex justify-between items-center hover:bg-slate-800 transition-colors group" onclick="toggleChangelog(\'' + id + '\')">' +
+            '<div class="flex items-center gap-3">' +
+            '<span style="text-align: left;" class="font-bold ' + (isFirst ? 'text-white group-hover:text-emerald-400' : 'text-slate-400 group-hover:text-white') + ' transition-colors">' + text.title + '</span>' +
+            '<span class="text-xs text-slate-500 bg-slate-900 border-slate-800 px-2 py-1 border rounded-md hidden sm:block">' + date + '</span></div>' +
+            '<span class="inline-block text-slate-600 transition-transform duration-300" id="icon-' + id + '">' + siteIcons.chevronDown + '</span></button>' +
+            '<div class="px-5 pb-5 pt-2 hidden" id="content-' + id + '"><div class="space-y-6"><p class="text-slate-300">' + text.lead + '</p>' + body + '</div></div></div>';
+    }).join('');
+}
+
 // Buduje kafelki slidera screenów (kontener z atrybutami data-screens/data-base/data-dims)
 function initScreenshotSlider() {
     const slider = document.querySelector('[data-screens]');
@@ -915,6 +946,7 @@ function initSite() {
     initScreenshotSlider();
     initLang();
     initChangelog();
+    initHighlights();
     initBgCanvas();
 
     // Strzałki i wskaźnik pozycji sliderów
